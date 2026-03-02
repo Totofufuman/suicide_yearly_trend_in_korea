@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연령별 전체 사망원인 중 자살 비율 | 대한민국 사망원인통계</title>
+<meta name="description" content="2014~2024년 대한민국 연령별 전체 사망원인 중 자살이 차지하는 비율 대시보드. 출처: 통계청 사망원인통계">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8fafc;--surface:#fff;--text:#0f172a;--text2:#334155;--text3:#64748b;--text4:#94a3b8;
+  --border:#e2e8f0;--red:#dc2626;--red-bg:#fef2f2;--blue:#2563eb;
+  --c10:#e74c3c;--c20:#c0392b;--c30:#e67e22;--c40:#f39c12;--c50:#27ae60;--c60:#2980b9;--c70:#8e44ad;--c80:#7f8c8d;
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+.container{max-width:940px;margin:0 auto;padding:0 16px}
+
+/* Header */
+header{background:linear-gradient(135deg,#0f172a,#1e293b);padding:40px 0 72px;position:relative;overflow:hidden}
+header::after{content:'';position:absolute;top:0;right:0;width:400px;height:100%;background:radial-gradient(circle at 80% 20%,rgba(239,68,68,.15),transparent 70%)}
+header .container{position:relative;z-index:1}
+.header-label{font-size:11px;font-weight:600;color:var(--text4);letter-spacing:2.5px;text-transform:uppercase;margin-bottom:10px}
+h1{font-size:clamp(24px,4.5vw,34px);font-weight:900;color:#fff;line-height:1.35}
+h1 em{font-style:normal;color:#ef4444}
+.header-sub{font-size:14px;color:var(--text4);margin-top:12px}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-top:-48px;position:relative;z-index:2;margin-bottom:28px}
+.card{background:var(--surface);border-radius:14px;padding:18px 16px;box-shadow:0 4px 24px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.08);border:2px solid transparent;transition:transform .2s}
+.card:hover{transform:translateY(-2px)}
+.card.highlight{border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.card-age{font-size:13px;font-weight:700}
+.badge{font-size:9px;font-weight:700;color:var(--red);background:var(--red-bg);padding:2px 7px;border-radius:4px}
+.card-val{font-size:30px;font-weight:900;color:var(--text);font-feature-settings:'tnum';line-height:1.1}
+.card-diff{font-size:12px;font-weight:600;margin-top:6px;display:flex;align-items:center;gap:6px}
+.card-diff .year{font-weight:400;color:var(--text4)}
+.up{color:var(--red)}.down{color:var(--blue)}.flat{color:var(--text4)}
+.spark{margin-top:8px}
+
+/* Controls */
+.controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.tabs{display:flex;gap:3px;background:#e2e8f0;border-radius:10px;padding:3px}
+.tab{padding:8px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;background:transparent;color:var(--text3);transition:all .2s;font-family:inherit}
+.tab.active{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.btn-add{padding:8px 18px;border:2px solid var(--text);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:700;color:var(--text);font-family:inherit;transition:all .2s}
+.btn-add:hover{background:var(--text);color:#fff}
+
+/* Age toggles */
+.toggles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.toggle{padding:6px 15px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;font-family:inherit}
+
+/* Panels */
+.panel{background:var(--surface);border-radius:16px;padding:24px 20px;box-shadow:0 1px 4px rgba(0,0,0,.05);margin-bottom:24px}
+.chart-wrap{position:relative;width:100%;max-height:400px}
+.hint{margin-top:16px;padding:12px 16px;background:#fffbeb;border-radius:8px;border:1px solid #fde68a;font-size:12px;color:#92400e;line-height:1.7}
+.hint strong{font-weight:700}
+
+/* Bar grid */
+.bar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.bar-card{background:var(--surface);border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.05);border:2px solid transparent}
+.bar-card.latest{border-color:var(--text)}
+.bar-year{font-size:18px;font-weight:800;margin-bottom:12px;display:flex;align-items:baseline;gap:8px}
+.bar-year .tag{font-size:10px;font-weight:600;color:#fff;background:var(--text);padding:2px 8px;border-radius:4px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:180px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center}
+.bar-label{font-size:11px;font-weight:700;margin-bottom:4px;font-feature-settings:'tnum'}
+.bar{width:100%;max-width:44px;border-radius:4px 4px 0 0;transition:height .5s cubic-bezier(.4,0,.2,1);position:relative}
+.bar.high::before{content:'';position:absolute;top:-2px;left:0;right:0;height:3px;border-radius:2px;background:var(--red)}
+.bar-age{font-size:10px;color:var(--text4);margin-top:6px;font-weight:500}
+
+/* Table */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-feature-settings:'tnum'}
+th{padding:10px 10px;text-align:right;font-weight:700;border-bottom:2px solid var(--text)}
+th:first-child{text-align:left}
+td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--border)}
+td:first-child{text-align:left;font-weight:600;color:var(--text2);position:sticky;left:0;background:inherit;z-index:1}
+tr:nth-child(even){background:#f8fafc}
+td.high{font-weight:700;color:var(--red);background:var(--red-bg)}
+
+/* Footer info */
+.info{padding:20px 24px;background:var(--surface);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:16px;font-size:13px;color:var(--text3);line-height:1.8}
+.info h3{font-size:14px;font-weight:800;color:var(--text2);margin-bottom:10px}
+.info p{margin-bottom:6px}
+.kosis-link{padding:16px 24px;background:#f0f9ff;border-radius:14px;border:1px solid #bae6fd;font-size:13px;color:#0369a1;margin-bottom:60px}
+.kosis-link a{color:#0284c7;word-break:break-all}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.modal{background:#fff;border-radius:16px;padding:32px;max-width:620px;width:92%;max-height:82vh;overflow-y:auto;box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}
+.modal h3{font-size:20px;font-weight:800;margin-bottom:6px}
+.modal .desc{font-size:13px;color:var(--text3);margin-bottom:20px;line-height:1.6}
+.modal label{font-size:13px;font-weight:600;color:var(--text2)}
+.modal input[type=number]{display:block;padding:8px 12px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;outline:none;font-family:inherit;font-feature-settings:'tnum';width:100%;transition:border-color .2s}
+.modal input:focus{border-color:#3b82f6}
+.form-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin-top:16px}
+.form-grid .age-label{font-size:14px;font-weight:600;padding:4px 10px;border-radius:6px}
+.form-head{font-size:12px;font-weight:700;color:var(--text3);text-align:center}
+.modal-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:24px}
+.btn-cancel{padding:10px 20px;border:1.5px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:var(--text3);font-family:inherit}
+.btn-save{padding:10px 24px;border:none;border-radius:8px;background:var(--text);color:#fff;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit}
+.warn{font-size:12px;color:var(--red);margin-top:4px}
+.year-input{width:130px!important;font-size:16px!important;font-weight:600!important}
+
+@media(max-width:600px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .bar-grid{grid-template-columns:1fr}
+  .controls{flex-direction:column;align-items:stretch}
+  .tabs{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-label">대한민국 사망원인통계</div>
+    <h1>연령별 전체 사망원인 중<br><em>자살이 차지하는 비율</em></h1>
+    <p class="header-sub" id="headerSub"></p>
+  </div>
+</header>
+
+<main class="container">
+  <div class="cards" id="cards"></div>
+
+  <div class="controls">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-view="chart">추이 차트</button>
+      <button class="tab" data-view="bars">연도별 비교</button>
+      <button class="tab" data-view="table">데이터 표</button>
+    </div>
+    <button class="btn-add" id="btnAdd">+ 새 연도 추가</button>
+  </div>
+
+  <div class="toggles" id="toggles"></div>
+
+  <div id="viewChart" class="panel" style="display:block">
+    <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+    <div class="hint" id="hintText"></div>
+  </div>
+
+  <div id="viewBars" style="display:none">
+    <div class="bar-grid" id="barGrid"></div>
+  </div>
+
+  <div id="viewTable" class="panel" style="display:none">
+    <div class="tbl-wrap"><table id="dataTable"></table></div>
+  </div>
+
+  <div class="info">
+    <h3>산출 방법 및 출처</h3>
+    <p><strong>산식:</strong> (해당 연령대 자살 사망자 수 ÷ 해당 연령대 전체 사망자 수) × 100</p>
+    <p><strong>자살 사망자 수:</strong> 한국생명존중희망재단 「2025 자살통계연보」 표 3-2 (2014~2023); 통계청 「2024년 사망원인통계」(2024)</p>
+    <p><strong>전체 사망자 수:</strong> 통계청 「사망원인(104항목)/성/연령(5세)별 사망자수, 사망률」 KOSIS</p>
+    <p><strong>연령 분류:</strong> 10대(10~19세), 20대(20~29세) … 80+(80세 이상)으로 5세 단위 합산</p>
+  </div>
+
+  <div class="kosis-link">
+    📊 <strong>새 연도 데이터 다운로드:</strong>
+    <a href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B34E01&conn_path=I2" target="_blank" rel="noopener">
+      KOSIS → 사망원인(104항목)/성/연령(5세)별 사망자수
+    </a>
+  </div>
+</main>
+
+<!-- Modal -->
+<div class="overlay" id="modal" style="display:none">
+  <div class="modal">
+    <h3>새 연도 데이터 추가</h3>
+    <p class="desc">KOSIS에서 다운로드한 데이터를 입력하세요.<br>
+    사망원인: ①「계(전체)」 ②「고의적 자해(자살)」 두 항목을 선택해 연령별 사망자수를 조회합니다.</p>
+    <label>연도</label>
+    <input type="number" id="inputYear" class="year-input" placeholder="예: 2025">
+    <div id="yearWarn"></div>
+    <div class="form-grid" id="formGrid">
+      <div class="form-head">연령대</div>
+      <div class="form-head">자살 사망자 수</div>
+      <div class="form-head">전체 사망자 수</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btnCancel">취소</button>
+      <button class="btn-save" id="btnSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────
+const AGES = ['10대','20대','30대','40대','50대','60대','70대','80+'];
+const YOUNG = ['10대','20대','30대','40대','50대'];
+const COLORS = {'10대':'#e74c3c','20대':'#c0392b','30대':'#e67e22','40대':'#f39c12','50대':'#27ae60','60대':'#2980b9','70대':'#8e44ad','80+':'#7f8c8d'};
+
+const DEFAULT_SUICIDE = {
+  2014:{10:274,20:1174,30:2193,40:2854,50:2914,60:1699,70:1775,80:949},
+  2015:{10:245,20:1087,30:1926,40:2624,50:2795,60:1778,70:1957,80:1098},
+  2016:{10:273,20:1097,30:1857,40:2579,50:2677,60:1783,70:1715,80:1111},
+  2017:{10:254,20:1106,30:1812,40:2408,50:2568,60:1641,70:1598,80:1073},
+  2018:{10:300,20:1192,30:1998,40:2676,50:2812,60:1880,70:1664,80:1147},
+  2019:{10:298,20:1306,30:1914,40:2588,50:2837,60:2035,70:1620,80:1193},
+  2020:{10:315,20:1471,30:1874,40:2405,50:2606,60:1937,70:1398,80:1187},
+  2021:{10:338,20:1579,30:1842,40:2298,50:2569,60:1951,70:1535,80:1239},
+  2022:{10:337,20:1394,30:1680,40:2329,50:2479,60:1954,70:1418,80:1315},
+  2023:{10:370,20:1396,30:1735,40:2510,50:2792,60:2294,70:1516,80:1365},
+  2024:{10:372,20:1366,30:1995,40:2817,50:3151,60:2449,70:1448,80:1274},
+};
+const DEFAULT_TOTAL = {
+  2014:{10:772,20:2611,30:5260,40:13710,50:28476,60:33820,70:56744,80:124746},
+  2015:{10:733,20:2455,30:4871,40:12965,50:27767,60:34443,70:56479,80:131098},
+  2016:{10:747,20:2459,30:4617,40:12546,50:27156,60:35073,70:55147,80:135903},
+  2017:{10:681,20:2357,30:4368,40:11718,50:26423,60:34816,70:53702,80:151042},
+  2018:{10:700,20:2482,30:4559,40:12198,50:27024,60:37085,70:54419,80:159826},
+  2019:{10:723,20:2625,30:4445,40:11699,50:26578,60:37977,70:54614,80:157766},
+  2020:{10:709,20:2781,30:4361,40:11148,50:25617,60:38078,70:54097,80:167453},
+  2021:{10:738,20:2927,30:4372,40:11094,50:26103,60:40399,70:57375,80:174303},
+  2022:{10:772,20:2633,30:4174,40:11440,50:27048,60:45082,70:68088,80:213684},
+  2023:{10:772,20:2528,30:4295,40:11222,50:26417,60:44003,70:66735,80:196523},
+  2024:{10:772,20:2528,30:4491,40:10836,50:25857,60:48611,70:70642,80:193941},
+};
+
+const KEY_MAP = {'10대':10,'20대':20,'30대':30,'40대':40,'50대':50,'60대':60,'70대':70,'80+':80};
+const RKEY = {};Object.entries(KEY_MAP).forEach(([a,k])=>RKEY[k]=a);
+
+// State
+let suicideData, totalData;
+const STORAGE_KEY = 'suicide-dash-v2';
+
+function loadData(){
+  try{
+    const s = localStorage.getItem(STORAGE_KEY);
+    if(s){const d=JSON.parse(s);suicideData=d.s;totalData=d.t;return;}
+  }catch{}
+  suicideData=JSON.parse(JSON.stringify(DEFAULT_SUICIDE));
+  totalData=JSON.parse(JSON.stringify(DEFAULT_TOTAL));
+}
+function saveData(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({s:suicideData,t:totalData}));}catch{}
+}
+
+function getYears(){return Object.keys(suicideData).map(Number).sort((a,b)=>a-b);}
+function pct(y,ageKey){const s=suicideData[y]?.[ageKey]||0;const t=totalData[y]?.[ageKey]||0;return t>0?(s/t*100):0;}
+
+// ─── STATE ───────────────────────────────────────────────────────────
+let currentView = 'chart';
+let selectedAges = new Set(YOUNG);
+let lineChart = null;
+
+// ─── RENDER ──────────────────────────────────────────────────────────
+function render(){
+  const years = getYears();
+  const latest = years[years.length-1];
+  const prev = years[years.length-2];
+
+  // Header
+  document.getElementById('headerSub').textContent = `${years[0]}~${latest}년 · 출처: 통계청 사망원인통계, 한국생명존중희망재단 자살통계연보`;
+
+  // Cards
+  const cardsEl = document.getElementById('cards');
+  cardsEl.innerHTML = '';
+  YOUNG.forEach(age=>{
+    const k = KEY_MAP[age];
+    const val = pct(latest,k);
+    const prevVal = prev?pct(prev,k):0;
+    const diff = val-prevVal;
+    const isHigh = val>=20;
+
+    const sparkData = years.map(y=>pct(y,k));
+    const sparkSvg = miniSpark(sparkData,COLORS[age],130,26);
+
+    cardsEl.innerHTML += `
+      <div class="card ${isHigh?'highlight':''}" style="--accent:${COLORS[age]}">
+        <div class="card-top">
+          <span class="card-age" style="color:${COLORS[age]}">${age}</span>
+          ${isHigh?'<span class="badge">사인 1위</span>':''}
+        </div>
+        <div class="card-val">${val.toFixed(1)}%</div>
+        <div class="card-diff">
+          <span class="${diff>0?'up':diff<0?'down':'flat'}">${diff>0?'▲':diff<0?'▼':'─'}${Math.abs(diff).toFixed(1)}%p</span>
+          <span class="year">vs ${prev||''}</span>
+        </div>
+        <div class="spark">${sparkSvg}</div>
+      </div>`;
+  });
+
+  // Toggles
+  renderToggles();
+
+  // Views
+  renderLineChart();
+  renderBars();
+  renderTable();
+
+  // Hint
+  const v20 = pct(latest,20);
+  document.getElementById('hintText').innerHTML =
+    `<strong>읽는 법:</strong> 20대의 경우, ${latest}년에 사망한 20대 전체 중 ${v20.toFixed(1)}%가 자살로 사망했음을 의미합니다. 값이 20% 이상이면 해당 연령대에서 자살이 사망원인 1위입니다.`;
+}
+
+function miniSpark(vals,color,w,h){
+  if(vals.length<2)return'';
+  const max=Math.max(...vals),min=Math.min(...vals),range=max-min||1,pad=3;
+  const pts=vals.map((v,i)=>{
+    const x=pad+(i/(vals.length-1))*(w-pad*2);
+    const y=pad+(1-(v-min)/range)*(h-pad*2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const last=pts[pts.length-1].split(',');
+  return `<svg width="${w}" height="${h}" style="display:block"><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5" fill="${color}"/></svg>`;
+}
+
+function renderToggles(){
+  const el=document.getElementById('toggles');
+  el.innerHTML='';
+  if(currentView==='bars'){el.style.display='none';return;}
+  el.style.display='flex';
+  AGES.forEach(age=>{
+    const active=selectedAges.has(age);
+    el.innerHTML+=`<button class="toggle" data-age="${age}" style="background:${active?COLORS[age]:'#f1f5f9'};color:${active?'#fff':'#94a3b8'}">${age}</button>`;
+  });
+  el.querySelectorAll('.toggle').forEach(btn=>{
+    btn.onclick=()=>{
+      const a=btn.dataset.age;
+      if(selectedAges.has(a))selectedAges.delete(a);else selectedAges.add(a);
+      renderToggles();renderLineChart();renderTable();
+    };
+  });
+}
+
+function renderLineChart(){
+  const years=getYears();
+  const ages=[...selectedAges].filter(a=>AGES.includes(a));
+  const ctx=document.getElementById('lineChart');
+
+  if(lineChart){lineChart.destroy();lineChart=null;}
+
+  lineChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:years.map(String),
+      datasets:ages.map(age=>{
+        const k=KEY_MAP[age];
+        return{
+          label:age,
+          data:years.map(y=>+pct(y,k).toFixed(1)),
+          borderColor:COLORS[age],
+          backgroundColor:COLORS[age]+'22',
+          borderWidth:2.5,
+          pointRadius:3.5,
+          pointBackgroundColor:'#fff',
+          pointBorderColor:COLORS[age],
+          pointBorderWidth:2,
+          pointHoverRadius:6,
+          tension:0.15,
+          fill:false,
+        };
+      })
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      aspectRatio:window.innerWidth<600?1.2:2.2,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'top',labels:{usePointStyle:true,pointStyle:'circle',padding:16,font:{size:12,weight:'600',family:"'Noto Sans KR'"}}},
+        tooltip:{
+          backgroundColor:'#0f172aee',
+          titleFont:{size:13,weight:'700',family:"'Noto Sans KR'"},
+          bodyFont:{size:12,family:"'Noto Sans KR'"},
+          padding:12,
+          cornerRadius:8,
+          callbacks:{
+            label:function(ctx){return ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`;}
+          }
+        }
+      },
+      scales:{
+        y:{
+          beginAtZero:true,
+          grid:{color:'#e2e8f022'},
+          ticks:{callback:v=>v+'%',font:{size:11,family:"'Noto Sans KR'"},color:'#94a3b8'},
+        },
+        x:{
+          grid:{display:false},
+          ticks:{font:{size:11,family:"'Noto Sans KR'"},color:'#64748b',callback:function(v,i){return"'"+String(this.getLabelForValue(v)).slice(2);}},
+        }
+      }
+    }
+  });
+}
+
+function renderBars(){
+  const years=getYears();
+  let maxP=0;
+  years.forEach(y=>YOUNG.forEach(a=>{const v=pct(y,KEY_MAP[a]);if(v>maxP)maxP=v;}));
+  maxP=Math.ceil(maxP/5)*5+5;
+  const latest=years[years.length-1];
+
+  const grid=document.getElementById('barGrid');
+  grid.innerHTML='';
+  [...years].reverse().forEach(y=>{
+    let barsHtml='';
+    YOUNG.forEach(age=>{
+      const k=KEY_MAP[age];
+      const v=pct(y,k);
+      const h=maxP>0?(v/maxP)*155:0;
+      const high=v>=20;
+      barsHtml+=`
+        <div class="bar-col">
+          <span class="bar-label" style="color:${high?'var(--red)':'var(--text3)'}">${v.toFixed(1)}%</span>
+          <div class="bar ${high?'high':''}" style="height:${Math.max(h,3)}px;background:linear-gradient(to top,${COLORS[age]}${high?'':'88'},${COLORS[age]}${high?'dd':'55'})"></div>
+          <span class="bar-age">${age}</span>
+        </div>`;
+    });
+    grid.innerHTML+=`
+      <div class="bar-card ${y===latest?'latest':''}">
+        <div class="bar-year">${y}${y===latest?'<span class="tag">최신</span>':''}</div>
+        <div class="bars">${barsHtml}</div>
+      </div>`;
+  });
+}
+
+function renderTable(){
+  const years=getYears();
+  const ages=[...selectedAges].filter(a=>AGES.includes(a));
+
+  let html='<thead><tr><th style="text-align:left">연도</th>';
+  ages.forEach(a=>{html+=`<th style="color:${COLORS[a]}">${a}</th>`;});
+  html+='</tr></thead><tbody>';
+
+  [...years].reverse().forEach(y=>{
+    html+='<tr>';
+    html+=`<td>${y}</td>`;
+    ages.forEach(a=>{
+      const v=pct(y,KEY_MAP[a]);
+      html+=`<td class="${v>=20?'high':''}">${v.toFixed(1)}%</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  document.getElementById('dataTable').innerHTML=html;
+}
+
+// ─── VIEW SWITCHING ──────────────────────────────────────────────────
+document.getElementById('tabs').addEventListener('click',e=>{
+  const btn=e.target.closest('.tab');
+  if(!btn)return;
+  currentView=btn.dataset.view;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('viewChart').style.display=currentView==='chart'?'block':'none';
+  document.getElementById('viewBars').style.display=currentView==='bars'?'block':'none';
+  document.getElementById('viewTable').style.display=currentView==='table'?'block':'none';
+  renderToggles();
+});
+
+// ─── MODAL ───────────────────────────────────────────────────────────
+const modal=document.getElementById('modal');
+const formGrid=document.getElementById('formGrid');
+
+document.getElementById('btnAdd').onclick=()=>{
+  modal.style.display='flex';
+  document.getElementById('inputYear').value='';
+  document.getElementById('yearWarn').innerHTML='';
+  // Build form rows
+  const existing=formGrid.querySelectorAll('.age-label, input[data-field]');
+  existing.forEach(el=>el.remove());
+  AGES.forEach(age=>{
+    const k=KEY_MAP[age];
+    formGrid.innerHTML+=`
+      <div class="age-label" style="background:${COLORS[age]}15;color:${COLORS[age]}">${age}</div>
+      <input type="number" data-field="s${k}" placeholder="자살">
+      <input type="number" data-field="t${k}" placeholder="전체">`;
+  });
+};
+
+document.getElementById('btnCancel').onclick=()=>{modal.style.display='none';};
+modal.onclick=e=>{if(e.target===modal)modal.style.display='none';};
+
+document.getElementById('inputYear').oninput=function(){
+  const y=parseInt(this.value);
+  const warn=document.getElementById('yearWarn');
+  if(y&&suicideData[y])warn.innerHTML='<span class="warn">⚠ 이 연도 데이터가 이미 존재합니다. 저장 시 덮어쓰기됩니다.</span>';
+  else warn.innerHTML='';
+};
+
+document.getElementById('btnSave').onclick=()=>{
+  const y=parseInt(document.getElementById('inputYear').value);
+  if(!y||y<2000||y>2050){alert('유효한 연도를 입력하세요 (2000~2050)');return;}
+
+  const sObj={},tObj={};
+  let valid=true;
+  AGES.forEach(age=>{
+    const k=KEY_MAP[age];
+    const sInput=formGrid.querySelector(`input[data-field="s${k}"]`);
+    const tInput=formGrid.querySelector(`input[data-field="t${k}"]`);
+    const sv=parseInt(sInput?.value);
+    const tv=parseInt(tInput?.value);
+    if(isNaN(sv)||isNaN(tv)||tv<=0)valid=false;
+    sObj[k]=sv;tObj[k]=tv;
+  });
+  if(!valid){alert('모든 연령대의 데이터를 정확히 입력하세요');return;}
+
+  suicideData[y]=sObj;
+  totalData[y]=tObj;
+  saveData();
+  modal.style.display='none';
+  render();
+};
+
+// ─── INIT ────────────────────────────────────────────────────────────
+loadData();
+render();
+</script>
+</body>
+</html>
